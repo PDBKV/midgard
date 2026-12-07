@@ -123,6 +123,7 @@ class MatPlotExt:
             "colorbar": False,
             "colorlabel": "",
             "colormap": "tab20",
+            "color_values" : False,
             "dpi": 200,
             "ecapsize": 4,
             "ecapthick": 1,
@@ -351,6 +352,7 @@ class MatPlotExt:
         ylabel: str = "",
         x_unit: str = "",
         y_unit: str = "",
+        color_arrays: Union[List[np.ndarray], None] = None,
         colors: Union[List[str], None] = None,
         labels: Union[List[str], None] = None,
         figure_path: str = "plot.png",
@@ -376,6 +378,7 @@ class MatPlotExt:
         | colorbar_label     | <text>           | Color bar label                                                         |
         | colormap           | <type>           | Color map type for plotting either events or labels (e.g. viridis, jet, |
         |                    |                  | tab10, rainbow, hsv, plasma)                                            |
+        | color_values       | <True|False>     | Whether to color each datapoint by value                                |
         | dpi                | <num>            | Resolution of file in dots per inch                                     |
         | figsize            | (num, num)       | Figure size given by (width, height) in inches                          |
         | grid               | <True|False>     | Plot grid                                                               |
@@ -420,6 +423,7 @@ class MatPlotExt:
         Args:
            x_arrays:       List of arrays with x-axis data to plot.
            y_arrays:       List of arrays with y-axis data to plot.
+           color_arrays:   List of arrays containing cmap values.
            xerr_arrays:    List of arrays with x-axis error data to plot as error bar.
            yerr_arrays:    List of arrays with y-axis error data to plot as error bar.
            xlabel:         X-axis label.
@@ -487,7 +491,7 @@ class MatPlotExt:
                 statistic_data.extend(list(y_array))
               
         # Plot several plots depending on number of y-arrays
-        for idx, (x_array, y_array, xerr_array, yerr_array, color) in enumerate(zip(x_arrays, y_arrays, xerr_arrays, yerr_arrays, colors)):
+        for idx, (x_array, y_array, xerr_array, yerr_array, color, color_array) in enumerate(zip(x_arrays, y_arrays, xerr_arrays, yerr_arrays, colors, color_arrays)):
     
             # Plot histogram only for the last scatter plot
             if self.options["histogram"]:
@@ -495,22 +499,39 @@ class MatPlotExt:
                     self.options["histogram"] = original_histogram_option
                 else:
                     self.options["histogram"] = ""
-            
-            # Plot figure
-            self.plot_subplot_row(
-                ax, 
-                x_array, 
-                y_array, 
-                xerr_array, 
-                yerr_array, 
-                xlabel, 
-                ylabel, 
-                x_unit=x_unit, 
-                y_unit=y_unit, 
-                color=color,
-                subtitle=[self.options["subtitle"]] if self.options["subtitle"] else [],
-                statistic_data=statistic_data
-            )
+            if self.options["color_values"]:
+                continuous_cmap = plt.get_cmap(self.options["colormap"], lut=None)
+                # Plot figure with colorvalues
+                self.plot_subplot_row(
+                    ax, 
+                    x_array, 
+                    y_array, 
+                    xerr_array, 
+                    yerr_array, 
+                    xlabel, 
+                    ylabel, 
+                    x_unit=x_unit, 
+                    y_unit=y_unit, 
+                    color=continuous_cmap((color_array - color_array.min()) / (color_array.max() - color_array.min())),
+                    subtitle=[self.options["subtitle"]] if self.options["subtitle"] else [],
+                    statistic_data=statistic_data
+                )
+            else:
+                # Plot figure
+                self.plot_subplot_row(
+                    ax, 
+                    x_array, 
+                    y_array, 
+                    xerr_array, 
+                    yerr_array, 
+                    xlabel, 
+                    ylabel, 
+                    x_unit=x_unit, 
+                    y_unit=y_unit, 
+                    color=color,
+                    subtitle=[self.options["subtitle"]] if self.options["subtitle"] else [],
+                    statistic_data=statistic_data
+                )
     
             # Plot vertical line for events in plot
             if events:
