@@ -183,7 +183,8 @@ class GinanPosParser(LineParser):
                     _, ref_frame = line.split(":")
                     self.meta["ref_frame"] = ref_frame.strip()
                     continue
-                    
+
+                #POS reference position is retrieved from station rinex files, should not be used for analysis.
                 if "XYZ Reference position :" in line:
                     _, ref_pos = line.split(":")
                     ref_pos = [float(v) for v in ref_pos.strip().split()[0:3]]
