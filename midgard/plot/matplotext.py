@@ -478,6 +478,11 @@ class MatPlotExt:
     
         if labels:
             legend_labels, cmap = self._get_label_color(len(labels), colors, cmap=self.options["colormap"])
+
+        # Generate option and arrays set
+        if self.options["color_values"] and color_arrays:
+            continuous_cmap = plt.get_cmap(self.options["colormap"], lut=None)
+            colors = [continuous_cmap((color_array - color_array.min()) / (color_array.max() - color_array.min())) for color_array in color_arrays]
     
         if colors is None:
             if cmap is None:
@@ -491,7 +496,7 @@ class MatPlotExt:
                 statistic_data.extend(list(y_array))
               
         # Plot several plots depending on number of y-arrays
-        for idx, (x_array, y_array, xerr_array, yerr_array, color, color_array) in enumerate(zip(x_arrays, y_arrays, xerr_arrays, yerr_arrays, colors, color_arrays)):
+        for idx, (x_array, y_array, xerr_array, yerr_array, color) in enumerate(zip(x_arrays, y_arrays, xerr_arrays, yerr_arrays, colors)):
     
             # Plot histogram only for the last scatter plot
             if self.options["histogram"]:
@@ -499,39 +504,21 @@ class MatPlotExt:
                     self.options["histogram"] = original_histogram_option
                 else:
                     self.options["histogram"] = ""
-            if self.options["color_values"]:
-                continuous_cmap = plt.get_cmap(self.options["colormap"], lut=None)
-                # Plot figure with colorvalues
-                self.plot_subplot_row(
-                    ax, 
-                    x_array, 
-                    y_array, 
-                    xerr_array, 
-                    yerr_array, 
-                    xlabel, 
-                    ylabel, 
-                    x_unit=x_unit, 
-                    y_unit=y_unit, 
-                    color=continuous_cmap((color_array - color_array.min()) / (color_array.max() - color_array.min())),
-                    subtitle=[self.options["subtitle"]] if self.options["subtitle"] else [],
-                    statistic_data=statistic_data
-                )
-            else:
                 # Plot figure
-                self.plot_subplot_row(
-                    ax, 
-                    x_array, 
-                    y_array, 
-                    xerr_array, 
-                    yerr_array, 
-                    xlabel, 
-                    ylabel, 
-                    x_unit=x_unit, 
-                    y_unit=y_unit, 
-                    color=color,
-                    subtitle=[self.options["subtitle"]] if self.options["subtitle"] else [],
-                    statistic_data=statistic_data
-                )
+            self.plot_subplot_row(
+                ax, 
+                x_array, 
+                y_array, 
+                xerr_array, 
+                yerr_array, 
+                xlabel, 
+                ylabel, 
+                x_unit=x_unit, 
+                y_unit=y_unit, 
+                color=color,
+                subtitle=[self.options["subtitle"]] if self.options["subtitle"] else [],
+                statistic_data=statistic_data
+            )
     
             # Plot vertical line for events in plot
             if events:
@@ -579,16 +566,29 @@ class MatPlotExt:
         # Generate colorbar of labels
         # TODO: Does not work correctly. Color of labels and colormap does not fit. See e.g. https://jakevdp.github.io/mpl_tutorial/tutorial_pages/tut3.html
         if self.options["colorbar"]:
-            fig.colorbar(
-                    mpl.cm.ScalarMappable(
-                            norm=mpl.colors.Normalize(vmin=min(labels), vmax=max(labels)), 
-                            cmap=cmap,
-                    ),
-                    #extend='both', 
-                    #shrink=0.70, 
-                    orientation="vertical",
-                    label=self.options["colorbar_label"],
-            )
+            if self.options["color_values"]:
+                fig.colorbar(
+                        mpl.cm.ScalarMappable(
+                                norm=mpl.colors.Normalize(vmin=np.min(color_arrays), vmax=np.max(color_arrays)), 
+                                cmap=continuous_cmap,
+                        ),
+                        #extend='both', 
+                        shrink=0.70, 
+                        orientation="vertical",
+                        label=self.options["colorbar_label"],
+                        ax=ax
+                )
+            else:
+                fig.colorbar(
+                        mpl.cm.ScalarMappable(
+                                norm=mpl.colors.Normalize(vmin=min(labels), vmax=max(labels)), 
+                                cmap=cmap,
+                        ),
+                        #extend='both', 
+                        #shrink=0.70, 
+                        orientation="vertical",
+                        label=self.options["colorbar_label"],
+                )
         
         # Save plot as file or show it on console
         if self.options["plot_to"] == "console":
